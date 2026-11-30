@@ -50,7 +50,6 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 .amt-btn{background:#ffffff;color:#050b16;border:2px solid #e2e8f0;border-radius:10px;padding:10px 6px;font-weight:900;font-size:0.78rem;cursor:pointer;text-align:center}
 .amt-btn.selected{background:#62f5bd;color:#041711;border-color:#041711}
 
-/* Moving Attention Notice for Approved Deposit Banks */
 @keyframes attentionPulse{
   0%,100%{transform:translateX(0) scale(1);box-shadow:0 0 0 rgba(255,212,59,0)}
   50%{transform:translateX(3px) scale(1.015);box-shadow:0 0 16px rgba(255,212,59,.38)}
@@ -60,10 +59,9 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
   50%{color:#62f5bd}
   100%{color:#ffd43b}
 }
-.bank-moving-alert{background:linear-gradient(90deg,rgba(255,212,59,.16),rgba(98,245,189,.16));border:1.5px solid #ffd43b;border-radius:11px;padding:9px 11px;margin-bottom:12px;font-size:0.76rem;font-weight:900;text-align:center;animation:attentionPulse 2.2s ease-in-out infinite}
+.bank-moving-alert{background:linear-gradient(90deg,rgba(255,212,59,.16),rgba(98,245,189,.16));border:1.5px solid #ffd43b;border-radius:11px;padding:9px 11px;margin-bottom:12px;font-size:0.75rem;font-weight:900;text-align:center;line-height:1.4;animation:attentionPulse 2.2s ease-in-out infinite}
 .bank-moving-alert span{display:inline-block;animation:colorShift 2.2s ease-in-out infinite}
 
-/* Dual Bank Cards (OPay & Moniepoint) */
 .dual-banks-wrap{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 .bank-card{background:rgba(98,245,189,.07);border:1px solid rgba(98,245,189,.3);border-radius:14px;padding:12px}
 .bank-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -78,7 +76,6 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 .copy-btn{background:rgba(98,245,189,.18);border:1px solid rgba(98,245,189,.4);color:var(--mint);padding:4px 9px;border-radius:7px;font-size:0.68rem;font-weight:800;cursor:pointer;white-space:nowrap}
 .copy-btn.copied{background:rgba(16,185,129,.35);color:#e2fff4;border-color:#34d399}
 
-/* Combined Bank Choice & Sender Name Box */
 .sender-highlight-card{background:linear-gradient(135deg,rgba(255,212,59,.18),rgba(98,245,189,.16));border:2px solid #ffd43b;border-radius:14px;padding:14px;margin-top:16px;margin-bottom:38px;box-shadow:0 8px 24px rgba(255,212,59,.14)}
 .sender-highlight-card .card-top-lbl{display:flex;align-items:center;justify-content:space-between;font-size:0.82rem;font-weight:900;color:#ffd43b;margin-bottom:8px;letter-spacing:.2px}
 .sender-highlight-card span.req-badge{background:#62f5bd;color:#041711;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:999px;text-transform:uppercase}
@@ -253,7 +250,7 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
                 <p style="font-size:0.82rem;color:#cbd5e1;margin-bottom:10px">Selected Amount: <strong id="selectedAmtLabel" style="color:var(--mint)">₦0</strong>. Transfer to an approved bank below:</p>
 
                 <div class="bank-moving-alert">
-                    <span>⚡ Only OPay & Moniepoint are approved for deposit. Pay here only.</span>
+                    <span>⚡🏦 Only OPay & Moniepoint are approved for deposit. 🏦✍️ Bank name & sender name are required. ✅ Pay here only.</span>
                 </div>
 
                 <div class="dual-banks-wrap">
@@ -312,7 +309,7 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 
                     <div class="sender-highlight-card">
                         <div class="card-top-lbl">
-                            <span>Bank & Sender Name</span>
+                            <span>🏦✍️ Bank & Sender Name</span>
                             <span class="req-badge">Required</span>
                         </div>
 
