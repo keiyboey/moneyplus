@@ -250,7 +250,7 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
                 <p style="font-size:0.82rem;color:#cbd5e1;margin-bottom:10px">Selected Amount: <strong id="selectedAmtLabel" style="color:var(--mint)">₦0</strong>. Transfer to an approved bank below:</p>
 
                 <div class="bank-moving-alert">
-                    <span>⚡🏦 Only OPay & Moniepoint are approved for deposit. 🏦✍️ Bank name & sender name are required. ✅ Pay here only.</span>
+                    <span>⚡🏦 Only OPay & Moniepoint are approved for deposit. 🏦 Our bank name: {{ settings.opay_account_name or settings.moniepoint_account_name or settings.account_name or 'HASSAN HASSAN' }}. ✅ Pay here only.</span>
                 </div>
 
                 <div class="dual-banks-wrap">
@@ -760,15 +760,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const params = new URLSearchParams(window.location.search);
     const queryTab = params.get('tab');
     const hashTab = (window.location.hash || '').replace(/^#/, '');
-    let savedTab = 'home';
-    try { savedTab = localStorage.getItem('mp_active_tab') || 'home'; } catch (e) {}
 
-    const initialTab = queryTab || hashTab || savedTab || 'home';
+    let initialTab = 'home';
+    if (queryTab) {
+        initialTab = queryTab;
+    } else if (hashTab && hashTab !== 'mine') {
+        initialTab = hashTab;
+    } else {
+        try { localStorage.setItem('mp_active_tab', 'home'); } catch (e) {}
+    }
+
     switchTab(initialTab, true);
 
-    let savedWalletMode = 'deposit';
-    try { savedWalletMode = localStorage.getItem('mp_wallet_mode') || 'deposit'; } catch (e) {}
     if (initialTab === 'wallet') {
+        let savedWalletMode = 'deposit';
+        try { savedWalletMode = localStorage.getItem('mp_wallet_mode') || 'deposit'; } catch (e) {}
         switchWalletMode(savedWalletMode);
     }
 });
