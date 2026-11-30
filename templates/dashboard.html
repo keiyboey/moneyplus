@@ -50,17 +50,42 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 .amt-btn{background:#ffffff;color:#050b16;border:2px solid #e2e8f0;border-radius:10px;padding:10px 6px;font-weight:900;font-size:0.78rem;cursor:pointer;text-align:center}
 .amt-btn.selected{background:#62f5bd;color:#041711;border-color:#041711}
 
-.bank-card{background:rgba(98,245,189,.07);border:1px solid rgba(98,245,189,.3);border-radius:14px;padding:13px;margin-bottom:14px}
-.bank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:0.82rem}
+/* Moving Attention Notice for Approved Deposit Banks */
+@keyframes attentionPulse{
+  0%,100%{transform:translateX(0) scale(1);box-shadow:0 0 0 rgba(255,212,59,0)}
+  50%{transform:translateX(3px) scale(1.015);box-shadow:0 0 16px rgba(255,212,59,.38)}
+}
+@keyframes colorShift{
+  0%{color:#ffd43b}
+  50%{color:#62f5bd}
+  100%{color:#ffd43b}
+}
+.bank-moving-alert{background:linear-gradient(90deg,rgba(255,212,59,.16),rgba(98,245,189,.16));border:1.5px solid #ffd43b;border-radius:11px;padding:9px 11px;margin-bottom:12px;font-size:0.76rem;font-weight:900;text-align:center;animation:attentionPulse 2.2s ease-in-out infinite}
+.bank-moving-alert span{display:inline-block;animation:colorShift 2.2s ease-in-out infinite}
+
+/* Dual Bank Cards (OPay & Moniepoint) */
+.dual-banks-wrap{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.bank-card{background:rgba(98,245,189,.07);border:1px solid rgba(98,245,189,.3);border-radius:14px;padding:12px}
+.bank-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.bank-brand-mini{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:0.86rem;color:#fff}
+.bank-logo-sm{width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;font-size:0.65rem;font-weight:900;flex-shrink:0}
+.logo-opay{background:#00b87c;color:#041711;border:1px solid #62f5bd}
+.logo-moniepoint{background:#0b5cff;color:#ffffff;border:1px solid #66d9ff}
+.bank-tag-mini{font-size:0.64rem;font-weight:800;color:var(--mint);background:rgba(98,245,189,.14);border:1px solid rgba(98,245,189,.35);padding:2px 7px;border-radius:999px}
+.bank-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:0.8rem}
 .bank-row:last-child{border-bottom:none}
 .copy-group{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .copy-btn{background:rgba(98,245,189,.18);border:1px solid rgba(98,245,189,.4);color:var(--mint);padding:4px 9px;border-radius:7px;font-size:0.68rem;font-weight:800;cursor:pointer;white-space:nowrap}
 .copy-btn.copied{background:rgba(16,185,129,.35);color:#e2fff4;border-color:#34d399}
 
-/* Sender Name Highlight Box (Yellow / Green) */
+/* Combined Bank Choice & Sender Name Box */
 .sender-highlight-card{background:linear-gradient(135deg,rgba(255,212,59,.18),rgba(98,245,189,.16));border:2px solid #ffd43b;border-radius:14px;padding:14px;margin-top:16px;margin-bottom:38px;box-shadow:0 8px 24px rgba(255,212,59,.14)}
-.sender-highlight-card label{display:flex;align-items:center;justify-content:space-between;font-size:0.84rem;font-weight:900;color:#ffd43b;margin-bottom:8px;letter-spacing:.3px}
-.sender-highlight-card label span.req-badge{background:#62f5bd;color:#041711;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.sender-highlight-card .card-top-lbl{display:flex;align-items:center;justify-content:space-between;font-size:0.82rem;font-weight:900;color:#ffd43b;margin-bottom:8px;letter-spacing:.2px}
+.sender-highlight-card span.req-badge{background:#62f5bd;color:#041711;font-size:0.64rem;font-weight:900;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.paid-bank-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px}
+.paid-bank-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 8px;border-radius:10px;border:1.5px solid rgba(255,255,255,.22);background:#061020;color:#e2e8f0;font-size:0.78rem;font-weight:900;cursor:pointer;transition:.15s}
+.paid-bank-btn.active{background:rgba(98,245,189,.2);border-color:#62f5bd;color:#62f5bd}
+.sender-sub-lbl{display:block;font-size:0.76rem;font-weight:800;color:#e2e8f0;margin-bottom:6px}
 .sender-highlight-card input{width:100%;height:44px;border-radius:10px;border:2px solid #62f5bd;background:#050e1c;color:#ffffff;padding:0 13px;font-size:0.9rem;font-weight:700;outline:none}
 .sender-highlight-card input::placeholder{color:#cbd5e1;font-weight:500}
 .sender-highlight-card input:focus{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25)}
@@ -225,32 +250,87 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
             </div>
 
             <div id="deposit-step-2" style="display:none">
-                <p style="font-size:0.82rem;color:#cbd5e1;margin-bottom:12px">Selected Amount: <strong id="selectedAmtLabel" style="color:var(--mint)">₦0</strong>. Transfer to the bank account below:</p>
+                <p style="font-size:0.82rem;color:#cbd5e1;margin-bottom:10px">Selected Amount: <strong id="selectedAmtLabel" style="color:var(--mint)">₦0</strong>. Transfer to an approved bank below:</p>
 
-                <div class="bank-card">
-                    <div class="bank-row"><span>Bank Name:</span><strong>{{ settings.bank_name }}</strong></div>
-                    <div class="bank-row">
-                        <span>Account Number:</span>
-                        <div class="copy-group"><strong id="accNum">{{ settings.account_number }}</strong><button type="button" class="copy-btn" onclick="copyText('accNum', this)">Copy</button></div>
+                <div class="bank-moving-alert">
+                    <span>⚡ Only OPay & Moniepoint are approved for deposit. Pay here only.</span>
+                </div>
+
+                <div class="dual-banks-wrap">
+                    <!-- Bank 1: OPay -->
+                    <div class="bank-card">
+                        <div class="bank-card-top">
+                            <div class="bank-brand-mini">
+                                <span class="bank-logo-sm logo-opay">OP</span>
+                                <span>{{ settings.opay_bank_name or settings.bank_name or 'OPay' }}</span>
+                            </div>
+                            <span class="bank-tag-mini">Approved</span>
+                        </div>
+                        <div class="bank-row">
+                            <span>Account Number:</span>
+                            <div class="copy-group">
+                                <strong id="opayAccNum">{{ settings.opay_account_number or settings.account_number }}</strong>
+                                <button type="button" class="copy-btn" onclick="copyText('opayAccNum', this)">Copy</button>
+                            </div>
+                        </div>
+                        <div class="bank-row">
+                            <span>Account Name:</span>
+                            <strong>{{ settings.opay_account_name or settings.account_name }}</strong>
+                        </div>
                     </div>
-                    <div class="bank-row"><span>Account Name:</span><strong>{{ settings.account_name }}</strong></div>
+
+                    <!-- Bank 2: Moniepoint -->
+                    <div class="bank-card">
+                        <div class="bank-card-top">
+                            <div class="bank-brand-mini">
+                                <span class="bank-logo-sm logo-moniepoint">MP</span>
+                                <span>{{ settings.moniepoint_bank_name or 'Moniepoint' }}</span>
+                            </div>
+                            <span class="bank-tag-mini">Approved</span>
+                        </div>
+                        <div class="bank-row">
+                            <span>Account Number:</span>
+                            <div class="copy-group">
+                                <strong id="moniepointAccNum">{{ settings.moniepoint_account_number or settings.account_number }}</strong>
+                                <button type="button" class="copy-btn" onclick="copyText('moniepointAccNum', this)">Copy</button>
+                            </div>
+                        </div>
+                        <div class="bank-row">
+                            <span>Account Name:</span>
+                            <strong>{{ settings.moniepoint_account_name or settings.account_name }}</strong>
+                        </div>
+                    </div>
                 </div>
 
                 <button type="button" class="sub-btn" style="width:100%;margin-bottom:18px" onclick="backToDepositStep1()">Change Amount</button>
 
-                <form action="{{ url_for('submit_deposit') }}" method="POST">
+                <form action="{{ url_for('submit_deposit') }}" method="POST" onsubmit="return prepareDepositSubmission()">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" id="finalDepositAmount" name="amount" value="3000">
+                    <input type="hidden" id="paidBankChoice" name="paid_bank" value="OPay">
+                    <input type="hidden" id="senderNameInput" name="sender_name" value="">
 
                     <div class="sender-highlight-card">
-                        <label for="senderNameInput">
-                            <span>Sender Name</span>
+                        <div class="card-top-lbl">
+                            <span>Bank & Sender Name</span>
                             <span class="req-badge">Required</span>
-                        </label>
+                        </div>
+
+                        <div class="paid-bank-choice-grid">
+                            <button type="button" class="paid-bank-btn active" id="btn-paid-opay" onclick="choosePaidBank('OPay', this)">
+                                <span class="bank-logo-sm logo-opay" style="width:18px;height:18px;font-size:0.58rem">OP</span>
+                                <span>OPay</span>
+                            </button>
+                            <button type="button" class="paid-bank-btn" id="btn-paid-moniepoint" onclick="choosePaidBank('Moniepoint', this)">
+                                <span class="bank-logo-sm logo-moniepoint" style="width:18px;height:18px;font-size:0.58rem">MP</span>
+                                <span>Moniepoint</span>
+                            </button>
+                        </div>
+
+                        <label for="senderNameDisplayInput" class="sender-sub-lbl">Sender Name</label>
                         <input
                             type="text"
-                            id="senderNameInput"
-                            name="sender_name"
+                            id="senderNameDisplayInput"
                             required
                             minlength="2"
                             maxlength="120"
@@ -470,6 +550,26 @@ const NIGERIA_BANKS_30 = [
 ];
 
 let chosenDepositAmount = 3000;
+let chosenPaidBank = "OPay";
+
+function choosePaidBank(bankName, btnEl) {
+    chosenPaidBank = bankName;
+    document.getElementById("paidBankChoice").value = bankName;
+    document.querySelectorAll(".paid-bank-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+}
+
+function prepareDepositSubmission() {
+    const rawName = (document.getElementById("senderNameDisplayInput").value || "").trim();
+    if (rawName.length < 2) {
+        alert("Please enter Sender Name.");
+        document.getElementById("senderNameDisplayInput").focus();
+        return false;
+    }
+    const bankVal = document.getElementById("paidBankChoice").value || chosenPaidBank || "OPay";
+    document.getElementById("senderNameInput").value = "[" + bankVal + "] " + rawName;
+    return true;
+}
 
 function escapeAttr(str) {
     return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
