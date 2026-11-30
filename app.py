@@ -204,6 +204,12 @@ def init_db():
         "bank_name": "OPay / Moniepoint",
         "account_number": "0000000000",
         "account_name": "MONEY PLUS ONE ENTERPRISES",
+        "opay_bank_name": "OPay",
+        "opay_account_number": "0000000000",
+        "opay_account_name": "MONEY PLUS ONE ENTERPRISES",
+        "moniepoint_bank_name": "Moniepoint",
+        "moniepoint_account_number": "0000000000",
+        "moniepoint_account_name": "MONEY PLUS ONE ENTERPRISES",
         "service_link": "https://t.me/moneyplusone_support",
         "group_link": "https://t.me/moneyplusone_group",
         "min_deposit": "3000",
@@ -612,6 +618,8 @@ def build_bot_settings_text():
         f"• Bank: {s.get('bank_name', '-')}\n"
         f"• Account No: {s.get('account_number', '-')}\n"
         f"• Account Name: {s.get('account_name', '-')}\n"
+        f"• OPay: {s.get('opay_bank_name', 'OPay')} | {s.get('opay_account_number', '-')} ({s.get('opay_account_name', '-')})\n"
+        f"• Moniepoint: {s.get('moniepoint_bank_name', 'Moniepoint')} | {s.get('moniepoint_account_number', '-')} ({s.get('moniepoint_account_name', '-')})\n"
         f"• Min Deposit: ₦{s.get('min_deposit', '3000')}\n"
         f"• Min Withdrawal: ₦{s.get('min_withdrawal', '2000')}\n"
         f"• Max Withdrawal: ₦{s.get('max_withdrawal', '1000000')}\n"
@@ -619,12 +627,14 @@ def build_bot_settings_text():
         f"• Maintenance Mode: {'ON' if s.get('maintenance_mode') == '1' else 'OFF'}\n\n"
         "Quick update command:\n"
         "/setsetting <key> <value>\n"
-        "Keys: bank_name, account_number, account_name, min_deposit, min_withdrawal, max_withdrawal, daily_check_in"
+        "Keys: bank_name, account_number, account_name, opay_bank_name, opay_account_number, opay_account_name, moniepoint_bank_name, moniepoint_account_number, moniepoint_account_name, min_deposit, min_withdrawal, max_withdrawal, daily_check_in"
     )
 
 def update_single_setting(key_name, new_val):
     allowed = {
         "bank_name", "account_number", "account_name",
+        "opay_bank_name", "opay_account_number", "opay_account_name",
+        "moniepoint_bank_name", "moniepoint_account_number", "moniepoint_account_name",
         "min_deposit", "min_withdrawal", "max_withdrawal", "daily_check_in"
     }
     k = (key_name or "").strip()
@@ -1183,7 +1193,10 @@ def submit_deposit():
     except ValueError:
         amount = 0
 
+    paid_bank = request.form.get("paid_bank", "").strip()
     sender_name = request.form.get("sender_name", "").strip()
+    if paid_bank and not sender_name.startswith("["):
+        sender_name = f"[{paid_bank}] {sender_name}".strip()
 
     db = get_db()
     if amount < min_dep:
@@ -1202,13 +1215,15 @@ def submit_deposit():
     )
     dep_id = cur.lastrowid
 
+    opay_info = f"{settings.get('opay_bank_name', 'OPay')} ({settings.get('opay_account_number', settings.get('account_number'))})"
+    mp_info = f"{settings.get('moniepoint_bank_name', 'Moniepoint')} ({settings.get('moniepoint_account_number', settings.get('account_number'))})"
     msg = (
         f"NEW DEPOSIT REQUEST (#{dep_id})\n"
         f"User: {g.user['full_name']} (ID: {g.user['id']})\n"
         f"Sender Name: {sender_name[:120]}\n"
         f"Email: {g.user['email']}\n"
         f"Amount: ₦{amount:,.2f}\n"
-        f"Account: {settings.get('bank_name')} | {settings.get('account_number')}"
+        f"Banks: {opay_info} | {mp_info}"
     )
     send_telegram_request(msg, "deposit", dep_id, settings.get("telegram_admin_chat_id"))
 
@@ -1749,7 +1764,14 @@ def admin_withdraw_action(withdraw_id, action):
 @admin_required
 def admin_update_settings():
     db = get_db()
-    for k in ["bank_name", "account_number", "account_name", "service_link", "group_link", "min_deposit", "min_withdrawal", "max_withdrawal", "daily_check_in", "maintenance_mode"]:
+    setting_keys = [
+        "bank_name", "account_number", "account_name",
+        "opay_bank_name", "opay_account_number", "opay_account_name",
+        "moniepoint_bank_name", "moniepoint_account_number", "moniepoint_account_name",
+        "service_link", "group_link", "min_deposit", "min_withdrawal",
+        "max_withdrawal", "daily_check_in", "maintenance_mode"
+    ]
+    for k in setting_keys:
         val = request.form.get(k, "").strip()
         if val != "":
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, val))
