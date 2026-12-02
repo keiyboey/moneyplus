@@ -93,7 +93,11 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
 .sub-btn{padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(15,30,52,.85);color:#cbd5e1;font-weight:800;font-size:0.8rem;cursor:pointer}
 .sub-btn.active{background:linear-gradient(110deg,#9bffda,#4ad8b0);color:#041711;border-color:transparent}
 
-.wd-limit-banner{background:rgba(255,212,59,.14);border:1px solid rgba(255,212,59,.5);color:var(--yellow);font-size:0.82rem;font-weight:900;padding:8px 11px;border-radius:10px;margin-bottom:12px;text-align:center}
+.wd-limit-banner{background:rgba(255,212,59,.14);border:1px solid rgba(255,212,59,.5);color:var(--yellow);font-size:0.78rem;font-weight:900;padding:9px 11px;border-radius:10px;margin-bottom:12px;text-align:center;line-height:1.45}
+.wd-fee-box{background:rgba(98,245,189,.08);border:1px solid rgba(98,245,189,.32);border-radius:11px;padding:9px 12px;margin-bottom:12px;font-size:0.76rem;color:#e2fff4}
+.wd-fee-row{display:flex;justify-content:space-between;margin:3px 0}
+.wd-fee-row strong{color:var(--mint)}
+.wd-fee-row.fee-line strong{color:var(--yellow)}
 
 .field{display:block;margin-bottom:11px;position:relative}
 .field span{display:block;font-size:0.74rem;color:#cbd5e1;font-weight:700;margin-bottom:5px}
@@ -167,7 +171,7 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
     {% if show_notice %}
     <div id="topSecurityNotice" class="top-auto-notice">
         <strong>Platform Rules & Security Notice</strong>
-        Welcome Bonus: ₦500 on signup. Daily Check-In: ₦100 every 24 hours. Referral Commission: ₦1,000 when an invited user deposits and invests in a machine. Deposited funds require machine investment before withdrawal. Min Deposit: ₦3,000 | Min Withdrawal: ₦2,000 | Max Withdrawal: ₦1,000,000 | Max 2 withdrawals/day. Never share your password.
+        Welcome Bonus: ₦500 on signup. Daily Check-In: ₦100 every 24 hours. Referral Commission: ₦1,000 when an invited user deposits and invests in a machine. Deposited funds require machine investment before withdrawal. Min Deposit: ₦3,000 | Min Withdrawal: ₦2,000 | Max Withdrawal: ₦1,000,000 | Withdrawal Fee: 10% | Max 2 withdrawals/day. Never share your password.
     </div>
     {% endif %}
 
@@ -343,13 +347,17 @@ header{height:58px;display:flex;align-items:center;justify-content:space-between
         </div>
 
         <div id="wallet-withdraw-box" class="glass-panel" style="display:none">
-            <div class="wd-limit-banner">Min: ₦2,000 · Max: ₦1,000,000 · Max 2 per day</div>
+            <div class="wd-limit-banner">Min: ₦2,000 · Max: ₦1,000,000 · 10% Withdrawal Fee · Max 2 per day</div>
             <form action="{{ url_for('submit_withdraw') }}" method="POST" onsubmit="return validateWithdrawBank()">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                 <label class="field">
-                    <span>Amount (₦)</span>
-                    <input type="number" name="amount" min="2000" max="1000000" step="any" required placeholder="2000 - 1000000">
+                    <span>Amount to Withdraw (₦)</span>
+                    <input type="number" id="withdrawAmountInput" name="amount" min="2000" max="1000000" step="any" required placeholder="2000 - 1000000" oninput="updateWithdrawFeePreview()">
                 </label>
+                <div class="wd-fee-box">
+                    <div class="wd-fee-row fee-line"><span>10% Withdrawal Fee:</span><strong id="wdFeePreview">₦0.00</strong></div>
+                    <div class="wd-fee-row"><span>You Receive (90%):</span><strong id="wdPayoutPreview">₦0.00</strong></div>
+                </div>
                 <div class="field">
                     <span>Bank Name</span>
                     <input type="hidden" id="bankNameInput" name="bank_name" value="">
@@ -549,6 +557,27 @@ const NIGERIA_BANKS_30 = [
 let chosenDepositAmount = 3000;
 let chosenPaidBank = "OPay";
 
+function formatNaira(num) {
+    return "₦" + Number(num || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function updateWithdrawFeePreview() {
+    const inp = document.getElementById("withdrawAmountInput");
+    const feeEl = document.getElementById("wdFeePreview");
+    const payEl = document.getElementById("wdPayoutPreview");
+    if (!inp || !feeEl || !payEl) return;
+    const raw = parseFloat(inp.value);
+    if (isNaN(raw) || raw <= 0) {
+        feeEl.innerText = "₦0.00";
+        payEl.innerText = "₦0.00";
+        return;
+    }
+    const fee = Math.round(raw * 0.10 * 100) / 100;
+    const payout = Math.round((raw - fee) * 100) / 100;
+    feeEl.innerText = formatNaira(fee);
+    payEl.innerText = formatNaira(payout);
+}
+
 function choosePaidBank(bankName, btnEl) {
     chosenPaidBank = bankName;
     document.getElementById("paidBankChoice").value = bankName;
@@ -747,6 +776,7 @@ function copyText(id, btnEl) {
 
 document.addEventListener('DOMContentLoaded', function() {
     renderBankOptions("");
+    updateWithdrawFeePreview();
 
     const notice = document.getElementById('topSecurityNotice');
     if (notice) {
