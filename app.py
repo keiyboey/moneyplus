@@ -730,10 +730,15 @@ def send_pending_list(chat_id, kind):
             send_telegram_simple("✅ No pending withdrawals right now.", chat_id)
             return
         for w in rows:
+            amt_val = float(w["amount"])
+            fee_val = round(amt_val * 0.10, 2)
+            pay_val = round(amt_val - fee_val, 2)
             msg = (
                 f"NEW WITHDRAWAL REQUEST (#{w['id']})\n"
                 f"User: {w['full_name']}\n"
-                f"Amount: ₦{float(w['amount']):,.2f}\n"
+                f"Requested / Deducted: ₦{amt_val:,.2f}\n"
+                f"10% Fee: ₦{fee_val:,.2f}\n"
+                f"Payout (Send to User): ₦{pay_val:,.2f}\n"
                 f"Bank: {w['bank_name']}\n"
                 f"Account: {w['account_number']} ({w['account_name']})"
             )
@@ -1180,6 +1185,23 @@ def buy_machine(machine_id):
     db.commit()
     return redirect(url_for("dashboard", tab="income"))
 
+def _parse_db_timestamp_utc(raw_ts):
+    if not raw_ts:
+        return None
+    s = str(raw_ts).strip()
+    if not s:
+        return None
+    try:
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            dt = datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
 @app.route("/deposit/confirm", methods=["POST"])
 @login_required
 def submit_deposit():
@@ -1208,6 +1230,29 @@ def submit_deposit():
         add_user_notification(db, g.user["id"], "Please enter the Sender Name before clicking I Have Sent Money.", "error")
         db.commit()
         return redirect(url_for("dashboard", tab="wallet"))
+
+    # Enforce 5-minute (300s) cooldown between deposit requests per user
+    last_dep = db.execute(
+        "SELECT created_at FROM deposits WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        (g.user["id"],)
+    ).fetchone()
+    cooldown_seconds = 300
+    if last_dep and last_dep["created_at"]:
+        dt_last = _parse_db_timestamp_utc(last_dep["created_at"])
+        if dt_last is not None:
+            elapsed = (datetime.now(timezone.utc) - dt_last).total_seconds()
+            if elapsed < cooldown_seconds:
+                remaining = max(1, int(cooldown_seconds - elapsed))
+                mins, secs = divmod(remaining, 60)
+                wait_str = f"{mins}m {secs}s" if mins > 0 else f"{secs}s"
+                add_user_notification(
+                    db,
+                    g.user["id"],
+                    f"Deposit Cooldown: Please wait {wait_str} before submitting another deposit request.",
+                    "error"
+                )
+                db.commit()
+                return redirect(url_for("dashboard", tab="wallet"))
 
     cur = db.execute(
         "INSERT INTO deposits (user_id, amount, sender_name, transaction_ref, screenshot_filename, status) VALUES (?, ?, ?, '', '', 'pending')",
@@ -1290,6 +1335,11 @@ def submit_withdraw():
     if int(g.user["has_invested"]) == 0 and not has_invited_investor:
         return fail_wd("Invest in a machine or have an invited partner deposit & invest before withdrawing.")
 
+    # Option 1: 10% withdrawal fee deducted from requested amount; user receives 90%; full amount deducted from balance
+    fee_rate = 0.10
+    fee_amount = round(amount * fee_rate, 2)
+    payout_amount = round(amount - fee_amount, 2)
+
     db.execute("UPDATE users SET balance = round(balance - ?, 2) WHERE id = ?", (amount, g.user["id"]))
     cur = db.execute("""
         INSERT INTO withdrawals (user_id, amount, bank_name, account_number, account_name, status)
@@ -1300,7 +1350,11 @@ def submit_withdraw():
     add_user_notification(
         db,
         g.user["id"],
-        f"Withdrawal Submitted: ₦{amount:,.2f} has been deducted from your balance and sent to {bank_name} ({account_number}). Please wait up to 5 minutes.",
+        (
+            f"Withdrawal Submitted: ₦{amount:,.2f} deducted from balance "
+            f"(10% fee: ₦{fee_amount:,.2f}, You receive: ₦{payout_amount:,.2f}) "
+            f"to {bank_name} ({account_number}). Please wait up to 5 minutes."
+        ),
         "success"
     )
     db.commit()
@@ -1309,7 +1363,9 @@ def submit_withdraw():
         f"NEW WITHDRAWAL REQUEST (#{wd_id})\n"
         f"User: {g.user['full_name']} (ID: {g.user['id']})\n"
         f"Email: {g.user['email']}\n"
-        f"Amount: ₦{amount:,.2f}\n"
+        f"Requested / Deducted: ₦{amount:,.2f}\n"
+        f"10% Fee: ₦{fee_amount:,.2f}\n"
+        f"Payout (Send to User): ₦{payout_amount:,.2f}\n"
         f"Bank: {bank_name}\n"
         f"Account: {account_number} ({account_name})"
     )
@@ -1353,22 +1409,25 @@ def apply_admin_decision(record_type, record_id, action, reason=None):
     elif record_type == "withdraw":
         wd = conn.execute("SELECT * FROM withdrawals WHERE id = ?", (record_id,)).fetchone()
         if wd and wd["status"] == "pending":
+            amt_val = float(wd["amount"])
+            fee_val = round(amt_val * 0.10, 2)
+            pay_val = round(amt_val - fee_val, 2)
             if action == "approve":
                 conn.execute("UPDATE withdrawals SET status = 'approved', reviewed_at = ? WHERE id = ?", (now_str, record_id))
                 add_user_notification(
                     conn,
                     wd["user_id"],
-                    f"Withdrawal Approved: ₦{wd['amount']:,.2f} has been approved.",
+                    f"Withdrawal Approved: ₦{pay_val:,.2f} payout approved (from ₦{amt_val:,.2f} requested, 10% fee ₦{fee_val:,.2f}).",
                     "success"
                 )
-                result_text = f"Withdrawal #{record_id} APPROVED (₦{wd['amount']:,.2f})."
+                result_text = f"Withdrawal #{record_id} APPROVED (Payout ₦{pay_val:,.2f} / Fee ₦{fee_val:,.2f})."
             elif action == "reject":
                 conn.execute("UPDATE withdrawals SET status = 'rejected', reviewed_at = ? WHERE id = ?", (now_str, record_id))
                 conn.execute("UPDATE users SET balance = round(balance + ?, 2) WHERE id = ?", (wd["amount"], wd["user_id"]))
                 add_user_notification(
                     conn,
                     wd["user_id"],
-                    f"Withdrawal Rejected: ₦{wd['amount']:,.2f} was rejected and refunded to your balance. Reason: {reject_reason}.",
+                    f"Withdrawal Rejected: ₦{amt_val:,.2f} was rejected and refunded to your balance. Reason: {reject_reason}.",
                     "error"
                 )
                 result_text = f"Withdrawal #{record_id} REJECTED & refunded ({reject_reason})."
